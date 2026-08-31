@@ -70,6 +70,17 @@ node tools/bake_farm_map.cjs /Users/liushile/StardewContent assets/layouts
 
 烘焙脚本用项目内 `js/data/tbin.js` 解析 tBIN 地图，用 `xnb.cjs` 解出四季 tilesheet，再按层做 source-over 合成。
 
+### 实体贴图（建筑/作物/树/果树，数据驱动）
+
+解包 `Stardew Valley/Content` 后，可以直接从 JSON 数据生成精确的实体贴图定位：
+
+- `js/data/buildings_data.js` 来自 `Data/Buildings.json`（建筑源矩形 + DrawOffset），
+  生成命令：`node tools/gen_building_data.cjs`
+- `js/data/fruit_trees_data.js` 来自 `Data/FruitTrees.json`（果树 → fruitTrees 行号）
+- 树类型 → 图集映射对齐 `Data/WildTrees.json`（橡树=tree1、枫树=tree2、松树=tree3、
+  桃花心木=tree_palm、蘑菇=蘑菇树、棕榈=tree_palm2）
+- 作物精灵使用存档里的 `rowInSpriteSheet` 直接定位 `TileSheets/crops.xnb`
+
 ### 坐标校准（若某类瓦片位置不对）
 
 `js/data/tile_coords.js` 里的 (row,col) 映射表以 SDV 1.6 社区资料为基准、并经 xnb.js 实测，但不同游戏版本/模改可能略有偏差。如果加载后**某类地形/作物/树/栅栏**落在了错误的格子：
