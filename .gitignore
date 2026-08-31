@@ -1,0 +1,9 @@
+.DS_Store
+# 烘焙生成的原生农场底图（80MB，可用 tools/bake_farm_map.cjs 重新生成）
+assets/layouts/
+# 本地渲染预览图
+assets/farm_render_verify.png
+assets/farm_render_preview.png
+assets/tiles_atlas_preview.png
+# 编辑器/系统文件
+*.log

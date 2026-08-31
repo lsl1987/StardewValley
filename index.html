@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-page-node-id="8IU67kRYvjY04VuuaIweAM">
+<head data-page-node-id="YYA2EUkIWt3BxQ2Hi6yYDO">
+<meta charset="utf-8" data-page-node-id="0snv7l3tzdpRhWYCjmeTNu">
+<meta name="viewport" content="width=device-width,initial-scale=1" data-page-node-id="nNWToFg1cdKYwhAEcBOBjv">
+<title>星露谷物语存档编辑器</title>
+<link rel="stylesheet" href="css/theme.css" data-page-node-id="tgHBzfu8FKA4EzMh7EqiBk">
+<link rel="stylesheet" href="css/app.css" data-page-node-id="b5TRurRfczEqUhvqaX31p0">
+</head>
+<body data-page-node-id="yO4gkmuxEejFlPE79dUebE">
+<div id="app" data-page-node-id="yFGjRJYpxJPAJuIx4PzP9N">
+  <div id="toolbar" data-page-node-id="BfXfHgGDQs5Qhhsaelg06D">
+    <span class="title" data-page-node-id="qVMmE0KCA20nKlrgUUHrRh">🌾 星露谷存档编辑器</span>
+    <span class="filename" id="fname" data-page-node-id="ulXQtylNBDXoWvBsB3qasK">未打开存档</span>
+    <button id="btnOpen" data-page-node-id="3FD4bYSBTFi3QAQIGuKXck">打开存档</button>
+    <button id="btnImport" data-page-node-id="impGame">导入游戏目录</button>
+    <button id="btnLoadTiles" title="从本机 Stardew Valley/Content 加载真实 tilesheet。macOS 沙箱：.app 包内目录会被 Chromium 判为“系统文件”拒掉（软链和 webkitdirectory 都不行）。先终端：`chflags nohidden ~/Library` → `rm -rf ~/StardewContent` → `cp -R "…/Stardew Valley.app/Contents/Resources/Content" ~/StardewContent` → `xattr -cr ~/StardewContent`，然后在选择器里选 ~/StardewContent">🎨 加载游戏贴图</button>
+    <button id="btnCalib" title="加载贴图后，点选正确瓦片校准坐标，100% 还原">📐 校准贴图</button>
+    <button id="btnDiag" title="查看/复制/下载诊断日志 — 出问题时一键复制全部日志给我，不用再截图 toast">📋 诊断日志</button>
+    <button id="btnSave" class="primary" disabled data-page-node-id="vWcjQpAGVqinfnkow8Fc2T">保存 Ctrl+S</button>
+    <button id="btnExportXml" disabled data-page-node-id="expXml">导出.xml副本</button>
+    <button id="btnUndo" disabled data-page-node-id="DnNUw7GwTWIrmIEP2JD2Dr">撤销</button>
+    <button id="btnRedo" disabled data-page-node-id="AbyegNAlAAdgwkg9105m33">重做</button>
+    <input type="file" id="fileInput" hidden data-page-node-id="UeIfnkp2ZSWjk35VzR4ODE">
+    <input type="file" id="dirInput" webkitdirectory multiple hidden>
+  </div>
+  <div id="body" data-page-node-id="T4bE77xAVABnEz2sLbCCCf">
+    <div id="nav" data-page-node-id="6nprGN92cG2WPr9UWPcD0w">
+      <button data-mod="player" class="active" data-page-node-id="Zxy5A1TDZnCLLVaokMvWnY">👤 人物</button>
+      <button data-mod="social" data-page-node-id="05hx7ei2tMfldzE7DEgTJb">💗 关系</button>
+      <button data-mod="event" data-page-node-id="MtPFWJiaSsENQzNHREW55r">🎬 事件</button>
+      <button data-mod="farm" data-page-node-id="JjMxt9wmd2PBhvedlKvq5S">🌾 农场</button>
+      <button data-mod="interior" data-page-node-id="9UF7vBauWF7FivCIVIXQQJ">🛋 室内</button>
+      <button data-mod="manual" data-page-node-id="QPYuoGJ8ggt4GIQDoxHRSv">📖 手册</button>
+    </div>
+    <div id="main" data-page-node-id="qgzVECzbyYjancBTasTCj2">
+      <div id="drop-hint" data-page-node-id="zkHMyQONCIkwvYGn0TihEh">把存档文件（<code data-page-node-id="yhz4gyfMAGecFUAnGMH4At">存档名_ID</code>，无后缀也能拖入）拖到这里，或点上方「打开存档」</div>
+
+      <section class="panel active" id="panel-player" data-page-node-id="HNGfD5HLD5dLRDI6jz444b"></section>
+      <section class="panel" id="panel-social" data-page-node-id="5ABosB2dkilSHtqzYQzEF1"></section>
+      <section class="panel" id="panel-event" data-page-node-id="PVYfcsqjL8bIXOX6xJXrqy"></section>
+      <section class="panel" id="panel-farm" data-page-node-id="QItJ3WWLhNEenkAWglVy0B"></section>
+      <section class="panel" id="panel-interior" data-page-node-id="vtEMgq0bpliUVlzHBYup8F"></section>
+      <section class="panel" id="panel-manual" data-page-node-id="gLgd2liQukyGUPfzPnYNyg"></section>
+    </div>
+  </div>
+  <div id="statusbar" data-page-node-id="ebQLaSbXJFnyzU2Kb2Hjte">
+    <span id="st-version" data-page-node-id="i30iwTZbP0meb2Nuq8NnaT">—</span>
+    <span id="st-date" data-page-node-id="j8eu6vChUUaTc8h4yGPceA">—</span>
+    <span id="st-changes" data-page-node-id="M80NduF4AVgoDuh43r9Rd7">改动 0</span>
+    <span id="st-size" data-page-node-id="8Rb8VuUAazmGzIveAKLzIs">—</span>
+    <span id="st-tiles" data-page-node-id="tilesStatus">贴图：未加载</span>
+  </div>
+</div>
+
+<script src="js/core/util.js"></script>
+<script src="js/modules/diaglog.js"></script>
+<script src="js/core/xmlpath.js"></script>
+<script src="js/core/xmlio.js"></script>
+<script src="js/core/patch.js"></script>
+<script src="js/core/schema.js"></script>
+<script src="js/core/validate.js"></script>
+<script src="js/data/enums.js"></script>
+<script src="js/data/npcs.js"></script>
+<script src="js/data/maps.js"></script>
+<script src="js/data/tbin.js"></script>
+<script src="js/data/items.js"></script>
+<script src="js/data/tiles.js"></script>
+<script src="js/data/events.js"></script>
+<!-- XNB 解析库（LGPL-3.0，源码公开于 https://github.com/lybell-art/xnb-js） -->
+<script src="js/lib/xnb.es5.min.js"></script>
+<!-- SDV 1.6 自定义 Data XNB 的最小反射读取器 -->
+<script src="js/data/sdv_data_reader.js"></script>
+<!-- Tilesheet 坐标映射 -->
+<script src="js/data/tile_coords.js"></script>
+<script src="js/modules/player.js"></script>
+<script src="js/modules/social.js"></script>
+<script src="js/modules/event.js"></script>
+<!-- Tilesheet 加载器（File System Access API + IndexedDB 缓存） -->
+<script src="js/modules/tilesheet_loader.js"></script>
+<script src="js/modules/farm.js"></script>
+<!-- 贴图坐标校准面板（依赖 tile_coords + tilesheet_loader，需在二者之后） -->
+<script src="js/modules/calibrate.js"></script>
+<script src="js/modules/interior.js"></script>
+<script src="js/modules/manual.js"></script>
+<script src="js/data/import.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
