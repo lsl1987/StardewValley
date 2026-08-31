@@ -50,6 +50,9 @@
     'TerrainFeatures/tree8_summer.xnb',
     'TerrainFeatures/tree8_fall.xnb',
     'TerrainFeatures/tree8_winter.xnb',
+    'TerrainFeatures/tree_palm.xnb',
+    'TerrainFeatures/tree_palm2.xnb',
+    'TerrainFeatures/mushroom_tree.xnb',
     'TileSheets/fruitTrees.xnb',
     // 物件（1.6 全部合并到 springobjects.xnb）
     'Maps/springobjects.xnb',

@@ -204,7 +204,13 @@
      * 建筑：返回 { rel, sx, sy, sw, sh, tilesWide, tilesHigh }
      */
     building(buildingType) {
-      const m = BUILDING[BUILDING_ALIAS[buildingType] || buildingType];
+      const key = BUILDING_ALIAS[buildingType] || buildingType;
+      // 优先用从 Data/Buildings.json 生成的精确数据（含源矩形与 DrawOffset）。
+      const bd = SDV.buildingsData && SDV.buildingsData[key];
+      if (bd && bd.rel) {
+        return { rel: bd.rel, sx: bd.sx || 0, sy: bd.sy || 0, sw: bd.sw, sh: bd.sh, dx: bd.dx || 0, dy: bd.dy || 0 };
+      }
+      const m = BUILDING[key];
       if (!m || !m.rel) return null;
       return {
         rel: m.rel, sx: 0, sy: 0, sw: m.srcW, sh: m.srcH,
@@ -255,14 +261,15 @@
       const stage = Math.max(0, Math.min(5, Number(growthStage) || 0));
       if (stage < 5) return null; // 幼苗暂由 AI 精灵兜底，成熟树走原版 3×5 大图
       const s = season || 'spring';
-      // tree1 图集：橡树/枫树；tree2：松树/桃花心木；tree3：神秘树。
+      // 树类型 → 纹理图集（对齐 Data/WildTrees.json）：每张 treeN 图集只含一种树。
       let rel, sx;
-      if (treeType === 1) { rel = `TerrainFeatures/tree1_${s}.xnb`; sx = 0; }
-      else if (treeType === 2) { rel = `TerrainFeatures/tree1_${s}.xnb`; sx = 96; }
-      else if (treeType === 3) { rel = `TerrainFeatures/tree2_${s}.xnb`; sx = 0; }
-      else if (treeType === 6) { rel = `TerrainFeatures/tree2_${s}.xnb`; sx = 96; }
-      else if (treeType === 7) { rel = `TerrainFeatures/tree3_${s === 'summer' ? 'spring' : s}.xnb`; sx = 0; }
-      else if (treeType === 9) { rel = `TerrainFeatures/tree8_${s}.xnb`; sx = 0; }
+      if (treeType === 1) { rel = `TerrainFeatures/tree1_${s}.xnb`; sx = 0; }        // 橡树
+      else if (treeType === 2) { rel = `TerrainFeatures/tree2_${s}.xnb`; sx = 0; }    // 枫树
+      else if (treeType === 3) { rel = `TerrainFeatures/tree3_${s === 'summer' ? 'spring' : s}.xnb`; sx = 0; } // 松树（无夏图）
+      else if (treeType === 6) { rel = 'TerrainFeatures/tree_palm.xnb'; sx = 0; }     // 桃花心木
+      else if (treeType === 7) { rel = 'TerrainFeatures/mushroom_tree.xnb'; sx = 0; } // 蘑菇树
+      else if (treeType === 8) { rel = `TerrainFeatures/tree8_${s}.xnb`; sx = 0; }    // 绿雨树
+      else if (treeType === 9) { rel = 'TerrainFeatures/tree_palm2.xnb'; sx = 0; }    // 棕榈
       else return null;
       return { rel, sx, sy: 0, sw: 48, sh: 80 };
     },

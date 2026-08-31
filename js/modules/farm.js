@@ -182,6 +182,20 @@
     return blitTile(ctx2d, tile, X, Y, w, h);
   }
 
+  // 抠一棵果树（treeId → fruitTrees.png 行号，生长阶段选列）
+  function drawRealFruitTree(ctx2d, treeId, stage, X, Y, w, h) {
+    if (!SDV.fruitTreesData) return false;
+    const d = SDV.fruitTreesData[String(treeId)];
+    if (!d) return false;
+    const sheet = SDV.tilesheets && SDV.tilesheets.get(d.tex);
+    if (!sheet || !sheet.complete || !sheet.naturalWidth) return false;
+    const sx = Math.max(0, Math.min(4, stage || 0)) * 48;
+    const sy = d.row * 80;
+    ctx2d.imageSmoothingEnabled = false;
+    ctx2d.drawImage(sheet, sx, sy, 48, 80, X, Y, w, h);
+    return true;
+  }
+
   // 抠一段栅栏
   function drawRealFence(ctx2d, type, neighborMask, X, Y, w, h) {
     if (!SDV.tileCoords) return false;
@@ -336,8 +350,9 @@
       } else if (type === 'Flooring') {
         cell.flooring = P.childText(tf, 'whichFloor') || 'wood';
       } else if (type === 'Tree' || type === 'FruitTree') {
-        const treeType = P.childText(tf, 'treeType') || (type === 'FruitTree' ? '0' : '1');
-        cell.tree = { stage: U.num(P.childText(tf, 'growthStage'), 0), fruit: type === 'FruitTree', treeType: String(treeType) };
+        const fruit = type === 'FruitTree';
+        const treeType = fruit ? P.childText(tf, 'treeId') : P.childText(tf, 'treeType');
+        cell.tree = { stage: U.num(P.childText(tf, 'growthStage'), 0), fruit, treeType: String(treeType || (fruit ? '628' : '1')) };
       }
     });
     const blds = P.resolve(c, farmPath('buildings'));
@@ -513,16 +528,17 @@
           let X = tx * tp, Y = ty * tp, Wp = tw * tp, Hp = th * tp;
           // XML 记录的是占地/碰撞框；原版建筑贴图通常更高，必须向上溢出而非压缩。
           const visual = SDV.tileCoords && SDV.tileCoords.building(type);
-          if (visual && visual.srcW && visual.srcH) {
-            Wp = (visual.srcW / 16) * tp; Hp = (visual.srcH / 16) * tp;
-            // 底边对齐占地框下沿，横向按占地框居中（温室/农舍等精灵比占地框宽）。
-            X -= Math.max(0, (Wp - tw * tp) / 2);
-            Y -= Math.max(0, Hp - th * tp);
+          let realW = 0, realH = 0;
+          if (visual && visual.sw && visual.sh) {
+            realW = (visual.sw / 16) * tp; realH = (visual.sh / 16) * tp;
           }
           // 优先：真实 tilesheet 建筑 sprite
-          if (drawRealBuilding(ctx2d, type, X, Y, Wp, Hp)) {
+          const offX = visual && visual.dx ? visual.dx * (tp / 64) : 0;
+          const offY = visual && visual.dy ? visual.dy * (tp / 64) : 0;
+          if (realW && realH && drawRealBuilding(ctx2d, type, X + offX, Y + offY - Math.max(0, realH - th * tp), realW, realH)) {
             // 已用真实贴图
           } else {
+            // AI 兜底：按占地框尺寸绘制，避免把 32×32 精灵拉伸到原版大图尺寸。
             const sid = BUILDING_SPRITE[type] || ('bld_' + type.toLowerCase());
             if (!drawSprite(ctx2d, sid, X, Y, Wp, Hp)) {
               ctx2d.fillStyle = BUILDING_COLOR[type] || BUILDING_COLOR.default;
@@ -616,6 +632,11 @@
       ctx2d.moveTo(X + tp - pad, Y + pad); ctx2d.lineTo(X + pad, Y + tp - pad); ctx2d.stroke();
       return;
     }
+    // 原版作物精灵是 16×32，底边贴所在格下沿、向上溢出 1 格。
+    if (drawRealCrop(ctx2d, crop.rowInSpriteSheet, crop.phase, X, Y - tp, tp, tp * 2)) {
+      if (crop.mature) { ctx2d.fillStyle = '#ffd166'; ctx2d.beginPath(); ctx2d.arc(X + tp / 2, Y + tp * 0.32, Math.max(2, tp * 0.16), 0, 7); ctx2d.fill(); }
+      return;
+    }
     if (crop.spriteId && drawSprite(ctx2d, crop.spriteId, X, Y, tp, tp)) {
       if (crop.mature) { ctx2d.fillStyle = '#ffd166'; ctx2d.beginPath(); ctx2d.arc(X + tp / 2, Y + tp * 0.32, Math.max(2, tp * 0.16), 0, 7); ctx2d.fill(); }
       return;
@@ -629,6 +650,10 @@
     if (crop.mature) { ctx2d.fillStyle = '#ffd166'; ctx2d.beginPath(); ctx2d.arc(X + tp / 2, Y + tp * 0.35, Math.max(2, tp * 0.16), 0, 7); ctx2d.fill(); }
   }
   function drawTree(ctx2d, tree, x, y, tp) {
+    // 果树走 fruitTrees.png（treeId → 行号）。
+    if (tree.fruit && drawRealFruitTree(ctx2d, tree.treeType, tree.stage, (x - 1) * tp, (y - 4) * tp, tp * 3, tp * 5)) return;
+    // 成熟树用原版 3×5（48×80）大图，底边贴树干格下沿、横向居中。
+    if (tree.stage >= 5 && drawRealTree(ctx2d, tree.treeType, tree.stage, (x - 1) * tp, (y - 4) * tp, tp * 3, tp * 5)) return;
     const sid = TREE_TYPE_TO_SPRITE[tree.treeType] || 'tree_oak';
     // 成熟树的锚点是树干底部 Tile，树冠会向上、向左右占多个 Tile；绝不能压进一个格子。
     const footprint = tree.stage >= 5 ? { w: 3, h: 4 } : tree.stage >= 3 ? { w: 2, h: 2 } : { w: 1, h: 1 };
